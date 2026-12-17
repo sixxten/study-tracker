@@ -1,5 +1,5 @@
-import { Alert, Badge, Button, Card, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { useState } from 'react';
+import { Alert, Badge, Button, Card, Container, Group, Loader, NativeSelect, Stack, Text, TextInput, Title } from '@mantine/core';
+import { useMemo, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { Task } from '../types/task'
@@ -23,11 +23,61 @@ export function TasksPage() {
     
     const [modalOpen, setModalOpen] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
 
     const { data: tasks, isLoading, isError, refetch } = useQuery({
         queryKey: ['tasks'],
         queryFn: getTasks,
     });
+
+    const filteredTasks = useMemo(() => {
+        if (!tasks) {
+            return [];
+        }
+
+        return tasks.filter((task) => {
+            if (statusFilter !== 'all' && task.status !== statusFilter) {
+                return false;
+            }
+
+            if (search !== '') {
+                const text = search.toLowerCase();
+                const inTitle = task.title.toLowerCase().includes(text);
+                const inSubject = task.subject.toLowerCase().includes(text);
+
+                if (!inTitle && !inSubject) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }, [tasks, search, statusFilter]);
+
+    const stats = useMemo(() => {
+        if (!tasks) {
+            return { total: 0, inProgress: 0, done: 0 };
+        }
+
+        let inProgress = 0;
+        let done = 0;
+
+        for (const task of tasks) {
+            if (task.status === 'in_progress') {
+                inProgress++;
+            }
+            if (task.status === 'done') {
+                done++;
+            }
+        }
+
+        return {
+            total: tasks.length,
+            inProgress: inProgress,
+            done: done,
+        };
+    }, [tasks]);
 
     const createMutation = useMutation({
         mutationFn: createTask,
@@ -101,8 +151,43 @@ export function TasksPage() {
             <Button onClick={handleOpenCreate}>+ Добавить задачу</Button>
         </Group>
 
+        <Group gap="xs" mb="md">
+            <Badge variant="light" color="gray" size="lg">
+                Всего: {stats.total}
+            </Badge>
+            <Badge variant="light" color="orange" size="lg">
+                В работе: {stats.inProgress}
+            </Badge>
+            <Badge variant="light" color="green" size="lg">
+                Сдано: {stats.done}
+            </Badge>
+        </Group>
+
+        <Group mb="md" align="flex-end">
+            <TextInput
+                placeholder="Поиск по названию или предмету"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{ flex: 1 }}
+            />
+            <NativeSelect
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                data={[
+                    { value: 'all', label: 'Все статусы' },
+                    { value: 'todo', label: 'Нужно сделать' },
+                    { value: 'in_progress', label: 'В работе' },
+                    { value: 'done', label: 'Сдано' },
+                ]}
+            />
+        </Group>
+
         <Stack gap="sm">
-            {tasks?.map((task) => (
+            {filteredTasks.length === 0 && (
+                <Text c="dimmed">Задач не найдено</Text>
+            )}
+
+            {filteredTasks.map((task) => (
             <Card key={task.id} withBorder padding="md">
                 <Group justify="space-between" mb="xs">
                 <Title order={4}>{task.title}</Title>
