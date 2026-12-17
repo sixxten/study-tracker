@@ -26,6 +26,16 @@
       "priority": "low",
       "status": "done",
       "description": "Повторить быструю сортировку и сортировку слиянием."
+    },
+    {
+      "title": "123123",
+      "subject": "12312312",
+      "deadline": "2026-12-02",
+      "priority": "medium",
+      "status": "in_progress",
+      "description": "",
+      "id": "j6MPr1UDJcE"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
