@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import '@mantine/core/styles.css'
+import '@mantine/dates/styles.css'
 import { QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { MantineProvider } from '@mantine/core'
